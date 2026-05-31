@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CA Study">
+<meta name="theme-color" content="#0d0d1a">
+<meta name="description" content="CA Intermediate ICAI New Scheme Study Tracker - Full Featured PWA">
+<title>CA Inter Study Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d1a;
+  --surface: #141428;
+  --surface2: #1a1a35;
+  --surface3: #222240;
+  --border: #2a2a50;
+  --accent: #7c3aed;
+  --accent2: #a855f7;
+  --accent3: #c084fc;
+  --gold: #f59e0b;
+  --gold2: #fbbf24;
+  --teal: #14b8a6;
+  --red: #ef4444;
+  --green: #22c55e;
+  --blue: #3b82f6;
+  --text: #e8e8f0;
+  --text2: #9898b8;
+  --text3: #5a5a80;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(124,58,237,0.15);
+  --shadow-lg: 0 8px 48px rgba(124,58,237,0.25);
+  --font-mono: 'Space Mono', monospace;
+  --font: 'Sora', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+/* ─── NOISE TEXTURE ─── */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+
+/* ─── AMBIENT GLOW ─── */
+body::after {
+  content:''; position:fixed; top:-30%; left:-20%; width:70%; height:70%; border-radius:50%;
+  background: radial-gradient(ellipse, rgba(124,58,237,0.08) 0%, transparent 70%);
+  pointer-events:none; z-index:0;
+}
+
+/* ─── APP SHELL ─── */
+#app { position:relative; z-index:1; height:100vh; display:flex; flex-direction:column; }
+
+/* ─── HEADER ─── */
+header {
+  flex-shrink:0; padding: 12px 16px 10px;
+  background: linear-gradient(to bottom, rgba(13,13,26,0.98), rgba(13,13,26,0.9));
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.logo { display:flex; align-items:center; gap:8px; }
+.logo-icon {
+  width:34px; height:34px; border-radius:10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+  box-shadow: 0 0 16px rgba(168,85,247,0.4);
+}
+.logo-text { font-size:15px; font-weight:700; letter-spacing:-0.3px; }
+.logo-text span { color: var(--accent3); }
+.header-right { display:flex; align-items:center; gap:8px; }
+.streak-badge {
+  display:flex; align-items:center; gap:4px; padding:4px 10px;
+  background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3);
+  border-radius:20px; font-size:12px; font-weight:600; color: var(--gold2);
+}
+.icon-btn {
+  width:34px; height:34px; border-radius:10px; background: var(--surface2);
+  border: 1px solid var(--border); display:flex; align-items:center;
+  justify-content:center; cursor:pointer; font-size:16px; transition:all 0.2s;
+}
+.icon-btn:hover { background: var(--surface3); border-color: var(--accent); }
+
+/* ─── TODAY BANNER ─── */
+.today-banner {
+  flex-shrink:0; padding:8px 16px;
+  background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(20,184,166,0.08));
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.today-stats { display:flex; gap:16px; }
+.today-stat { text-align:center; }
+.today-stat .val { font-family: var(--font-mono); font-size:15px; font-weight:700; color:var(--accent3); }
+.today-stat .lbl { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; }
+.progress-ring { position:relative; width:42px; height:42px; }
+.progress-ring svg { transform: rotate(-90deg); }
+.progress-ring .bg-circle { stroke: var(--surface3); stroke-width:3; fill:none; }
+.progress-ring .fg-circle { stroke: var(--accent2); stroke-width:3; fill:none; stroke-linecap:round; transition: stroke-dashoffset 0.5s; }
+.progress-ring .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:10px; font-weight:700; color:var(--accent3); }
+
+/* ─── NAV TABS ─── */
+nav {
+  flex-shrink:0; display:flex; background:var(--surface); border-bottom:1px solid var(--border);
+  overflow-x:auto; scrollbar-width:none;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-tab {
+  flex-shrink:0; padding:10px 14px; cursor:pointer; font-size:11px; font-weight:600;
+  color:var(--text3); border-bottom:2px solid transparent; transition:all 0.2s;
+  display:flex; flex-direction:column; align-items:center; gap:3px; white-space:nowrap;
+  text-transform:uppercase; letter-spacing:0.4px;
+}
+.nav-tab .tab-icon { font-size:16px; }
+.nav-tab.active { color:var(--accent3); border-bottom-color:var(--accent2); }
+.nav-tab:hover { color:var(--text); background:rgba(124,58,237,0.08); }
+
+/* ─── CONTENT AREA ─── */
+main { flex:1; overflow-y:auto; scrollbar-width:thin; scrollbar-color: var(--border) transparent; }
+main::-webkit-scrollbar { width:4px; }
+main::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.tab-panel { display:none; animation: fadeUp 0.25s ease; }
+.tab-panel.active { display:block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--surface); border:1px solid var(--border);
+  border-radius: var(--radius); padding:16px; margin:12px 12px 0;
+}
+.card:last-child { margin-bottom:12px; }
+.card-title {
+  font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px;
+  color:var(--text3); margin-bottom:12px; display:flex; align-items:center; gap:6px;
+}
+.card-title::before { content:''; width:3px; height:12px; background:var(--accent); border-radius:2px; display:block; }
+
+/* ─── TIMER TAB ─── */
+.timer-modes { display:flex; gap:6px; margin-bottom:14px; }
+.mode-btn {
+  flex:1; padding:7px; text-align:center; border-radius:var(--radius-sm);
+  border:1px solid var(--border); background:transparent; color:var(--text2);
+  cursor:pointer; font-family:var(--font); font-size:11px; font-weight:600;
+  transition:all 0.2s; letter-spacing:0.3px;
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-color:transparent; color:#fff;
+  box-shadow: 0 4px 12px rgba(124,58,237,0.4);
+}
+
+.subject-select {
+  width:100%; padding:10px 12px; background:var(--surface2);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
+  color:var(--text); font-family:var(--font); font-size:13px;
+  cursor:pointer; margin-bottom:8px; appearance:none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239898b8'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position: right 12px center;
+}
+.subject-select:focus { outline:none; border-color:var(--accent); }
+.subject-select option { background:var(--surface2); }
+
+/* ─── CLOCK DISPLAY ─── */
+.clock-wrap {
+  text-align:center; padding:28px 0 20px;
+  position:relative;
+}
+.clock-face {
+  font-family: var(--font-mono);
+  font-size: clamp(44px, 12vw, 72px);
+  font-weight:700;
+  color:var(--text);
+  letter-spacing: 2px;
+  text-shadow: 0 0 40px rgba(168,85,247,0.3);
+  line-height:1;
+  transition: color 0.3s;
+}
+.clock-face.running { color: var(--accent3); }
+.clock-face.break-time { color: var(--teal); }
+.clock-phase {
+  font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--text3); margin-top:6px;
+}
+.pomo-dots { display:flex; gap:8px; justify-content:center; margin-top:10px; }
+.pomo-dot {
+  width:8px; height:8px; border-radius:50%; background:var(--surface3);
+  border:1px solid var(--border); transition:all 0.3s;
+}
+.pomo-dot.done { background:var(--accent2); border-color:var(--accent); box-shadow:0 0 8px rgba(168,85,247,0.5); }
+.pomo-dot.active { background:var(--gold); border-color:var(--gold2); animation:pulse 1s infinite; }
+
+@keyframes pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.3); opacity:0.7; } }
+
+/* ─── TIMER CONTROLS ─── */
+.timer-controls { display:flex; gap:10px; justify-content:center; margin-top:16px; }
+.ctrl-btn {
+  padding:12px 28px; border-radius:var(--radius);
+  border:none; cursor:pointer; font-family:var(--font); font-size:14px; font-weight:700;
+  transition:all 0.2s; display:flex; align-items:center; gap:8px;
+}
+.ctrl-btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color:#fff; box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+  min-width:120px; justify-content:center;
+}
+.ctrl-btn.primary:hover { transform:translateY(-1px); box-shadow: 0 6px 28px rgba(124,58,237,0.5); }
+.ctrl-btn.secondary {
+  background:var(--surface2); color:var(--text2);
+  border:1px solid var(--border);
+}
+.ctrl-btn.danger { background:rgba(239,68,68,0.1); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+
+/* ─── SYSTEM STOPWATCH CONNECT ─── */
+.stopwatch-connect {
+  background: linear-gradient(135deg, rgba(20,184,166,0.08), rgba(59,130,246,0.05));
+  border:1px solid rgba(20,184,166,0.25); border-radius:var(--radius); padding:14px;
+  margin-top:12px; display:flex; align-items:center; gap:12px;
+}
+.sw-icon { font-size:28px; }
+.sw-info { flex:1; }
+.sw-info h4 { font-size:13px; font-weight:600; color:var(--teal); margin-bottom:2px; }
+.sw-info p { font-size:11px; color:var(--text3); line-height:1.4; }
+.sw-btn {
+  padding:8px 14px; border-radius:var(--radius-sm); background:rgba(20,184,166,0.15);
+  border:1px solid rgba(20,184,166,0.4); color:var(--teal); font-size:12px; font-weight:600;
+  cursor:pointer; white-space:nowrap; font-family:var(--font); transition:all 0.2s;
+}
+.sw-btn:hover { background:rgba(20,184,166,0.25); }
+
+/* ─── COUNTDOWN SETTINGS ─── */
+.countdown-settings { display:none; margin-top:10px; }
+.countdown-settings.visible { display:block; }
+.time-input-row { display:flex; gap:8px; align-items:center; justify-content:center; }
+.time-input-box {
+  text-align:center; font-family:var(--font-mono); font-size:32px; font-weight:700;
+  width:72px; padding:8px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); color:var(--text); outline:none;
+}
+.time-input-box:focus { border-color:var(--accent); }
+.time-sep { font-family:var(--font-mono); font-size:32px; font-weight:700; color:var(--text3); }
+
+/* ─── POMODORO SETTINGS ─── */
+.pomo-settings { display:none; margin-top:12px; }
+.pomo-settings.visible { display:block; }
+.pomo-row { display:flex; gap:8px; flex-wrap:wrap; }
+.pomo-input-grp { flex:1; min-width:100px; }
+.pomo-input-grp label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:4px; }
+.pomo-input-grp input {
+  width:100%; padding:8px 10px; background:var(--surface2);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
+  color:var(--text); font-family:var(--font-mono); font-size:14px; outline:none; text-align:center;
+}
+.pomo-input-grp input:focus { border-color:var(--accent); }
+
+/* ─── SAVE LOG BTN ─── */
+.save-log-btn {
+  width:100%; margin-top:12px; padding:12px; border-radius:var(--radius);
+  background: linear-gradient(135deg, rgba(34,197,94,0.15), rgba(20,184,166,0.1));
+  border:1px solid rgba(34,197,94,0.3); color:var(--green);
+  font-family:var(--font); font-size:13px; font-weight:700; cursor:pointer;
+  transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.save-log-btn:hover { background: rgba(34,197,94,0.2); }
+.save-log-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* ─── MANUAL LOG ─── */
+.manual-log-toggle {
+  width:100%; padding:10px; text-align:center; background:transparent;
+  border:1px dashed var(--border); border-radius:var(--radius-sm);
+  color:var(--text3); cursor:pointer; font-family:var(--font); font-size:12px;
+  transition:all 0.2s; margin-top:10px;
+}
+.manual-log-toggle:hover { border-color:var(--accent); color:var(--accent3); }
+.manual-form { display:none; margin-top:12px; }
+.manual-form.open { display:block; animation:fadeUp 0.2s ease; }
+.form-row { display:flex; gap:8px; margin-bottom:8px; }
+.form-group { flex:1; }
+.form-group label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:4px; }
+.form-group input, .form-group textarea {
+  width:100%; padding:8px 10px; background:var(--surface2);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
+  color:var(--text); font-family:var(--font); font-size:13px; outline:none; resize:none;
+}
+.form-group input:focus, .form-group textarea:focus { border-color:var(--accent); }
+.add-btn {
+  width:100%; padding:10px; border-radius:var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border:none; color:#fff; font-family:var(--font); font-size:13px; font-weight:700;
+  cursor:pointer; transition:all 0.2s;
+}
+.add-btn:hover { opacity:0.9; transform:translateY(-1px); }
+
+/* ─── LOGS TAB ─── */
+.filter-bar { display:flex; gap:6px; margin:12px 12px 0; overflow-x:auto; scrollbar-width:none; }
+.filter-bar::-webkit-scrollbar { display:none; }
+.filter-chip {
+  flex-shrink:0; padding:6px 12px; border-radius:20px; border:1px solid var(--border);
+  background:transparent; color:var(--text3); font-size:11px; font-weight:600;
+  cursor:pointer; transition:all 0.2s; font-family:var(--font); letter-spacing:0.3px;
+}
+.filter-chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+.log-list { padding:0 12px 12px; }
+.log-item {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+  padding:12px; margin-top:8px; display:flex; gap:12px; align-items:flex-start;
+  transition:all 0.2s;
+}
+.log-item:hover { border-color:var(--accent); }
+.log-color { width:4px; border-radius:2px; flex-shrink:0; min-height:40px; }
+.log-info { flex:1; }
+.log-subject { font-size:12px; font-weight:700; color:var(--accent3); margin-bottom:2px; }
+.log-chapter { font-size:11px; color:var(--text2); margin-bottom:4px; }
+.log-meta { display:flex; gap:10px; }
+.log-time { font-family:var(--font-mono); font-size:12px; font-weight:700; color:var(--text); }
+.log-date { font-size:11px; color:var(--text3); }
+.log-note { font-size:11px; color:var(--text3); margin-top:4px; font-style:italic; }
+.log-del { background:none; border:none; cursor:pointer; font-size:16px; color:var(--text3); padding:2px; transition:color 0.2s; }
+.log-del:hover { color:var(--red); }
+.empty-state { text-align:center; padding:48px 24px; color:var(--text3); }
+.empty-state .es-icon { font-size:48px; margin-bottom:12px; opacity:0.4; }
+.empty-state p { font-size:13px; line-height:1.6; }
+
+/* ─── STATS TAB ─── */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px; }
+.stat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:14px; text-align:center;
+}
+.stat-card .sv { font-family:var(--font-mono); font-size:24px; font-weight:700; }
+.stat-card .sl { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px; }
+.stat-card.accent .sv { color:var(--accent3); }
+.stat-card.gold .sv { color:var(--gold2); }
+.stat-card.teal .sv { color:var(--teal); }
+.stat-card.green .sv { color:var(--green); }
+
+.chart-container { margin:0 12px; }
+.chart-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text3); margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+.chart-title::before { content:''; width:3px; height:12px; background:var(--accent); border-radius:2px; display:block; }
+.bar-chart { display:flex; flex-direction:column; gap:8px; }
+.bar-row { display:flex; align-items:center; gap:10px; }
+.bar-label { font-size:11px; color:var(--text2); width:100px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bar-track { flex:1; height:18px; background:var(--surface2); border-radius:20px; overflow:hidden; position:relative; }
+.bar-fill { height:100%; border-radius:20px; transition:width 0.6s ease; display:flex; align-items:center; padding-right:8px; justify-content:flex-end; }
+.bar-val { font-family:var(--font-mono); font-size:10px; font-weight:700; color:rgba(255,255,255,0.8); white-space:nowrap; }
+
+.weekly-chart { display:flex; align-items:flex-end; gap:6px; height:80px; margin-top:4px; }
+.day-bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; }
+.day-bar-track { flex:1; width:100%; display:flex; align-items:flex-end; }
+.day-bar { width:100%; border-radius:4px 4px 0 0; background: linear-gradient(to top, var(--accent), var(--accent2)); min-height:2px; transition:height 0.5s ease; }
+.day-lbl { font-size:10px; color:var(--text3); }
+.day-hrs { font-family:var(--font-mono); font-size:9px; color:var(--text2); }
+
+/* ─── SUBJECTS TAB ─── */
+.subject-grid { padding:12px; display:flex; flex-direction:column; gap:8px; }
+.subject-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  overflow:hidden; cursor:pointer; transition:all 0.2s;
+}
+.subject-card:hover { border-color:var(--accent); }
+.subject-header { padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+.subject-name-row { display:flex; align-items:center; gap:10px; }
+.subject-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.subject-name { font-size:13px; font-weight:700; }
+.subject-paper { font-size:11px; color:var(--text3); margin-top:1px; }
+.subject-stats { text-align:right; }
+.subject-pct { font-family:var(--font-mono); font-size:14px; font-weight:700; color:var(--accent3); }
+.subject-hrs { font-size:10px; color:var(--text3); }
+.subject-progress-bar { height:3px; background:var(--surface2); }
+.subject-progress-fill { height:100%; transition:width 0.5s; }
+.chapter-list { display:none; border-top:1px solid var(--border); }
+.chapter-list.open { display:block; }
+.chapter-item {
+  padding:10px 14px 10px 34px; display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid rgba(42,42,80,0.5); cursor:pointer; transition:background 0.15s;
+}
+.chapter-item:last-child { border-bottom:none; }
+.chapter-item:hover { background:var(--surface2); }
+.chapter-item.done .ch-name { text-decoration:line-through; color:var(--text3); }
+.ch-check { width:16px; height:16px; border-radius:4px; border:2px solid var(--border); flex-shrink:0; margin-right:10px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; cursor:pointer; }
+.ch-check.checked { background:var(--green); border-color:var(--green); }
+.ch-check.checked::after { content:'✓'; font-size:10px; color:#fff; }
+.ch-name { flex:1; font-size:12px; color:var(--text2); }
+.ch-meta { display:flex; align-items:center; gap:8px; }
+.ch-wt { font-size:10px; color:var(--gold); padding:2px 6px; background:rgba(245,158,11,0.1); border-radius:10px; }
+.ch-hrs { font-family:var(--font-mono); font-size:10px; color:var(--text3); }
+
+/* ─── FLASHCARDS ─── */
+.flash-controls { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.flash-deck-btn {
+  padding:6px 12px; border-radius:20px; border:1px solid var(--border);
+  background:transparent; color:var(--text3); font-size:11px; font-weight:600;
+  cursor:pointer; transition:all 0.2s; font-family:var(--font);
+}
+.flash-deck-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+.flashcard-wrap { perspective:1000px; height:200px; margin-bottom:16px; cursor:pointer; }
+.flashcard {
+  width:100%; height:100%; position:relative; transform-style:preserve-3d;
+  transition:transform 0.5s cubic-bezier(0.4,0,0.2,1); border-radius:var(--radius);
+}
+.flashcard.flipped { transform: rotateY(180deg); }
+.flashcard-face {
+  position:absolute; inset:0; backface-visibility:hidden;
+  border-radius:var(--radius); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:24px; text-align:center;
+}
+.flashcard-front {
+  background: linear-gradient(135deg, var(--surface2), var(--surface3));
+  border:1px solid var(--border);
+}
+.flashcard-back {
+  background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(20,184,166,0.08));
+  border:1px solid rgba(168,85,247,0.3);
+  transform: rotateY(180deg);
+}
+.fc-hint { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+.fc-text { font-size:15px; font-weight:500; line-height:1.5; }
+.fc-answer { font-size:13px; line-height:1.6; color:var(--text2); }
+.fc-tag { font-size:10px; color:var(--accent3); margin-top:12px; padding:3px 8px; background:rgba(168,85,247,0.1); border-radius:10px; }
+
+.flash-rate { display:flex; gap:8px; }
+.rate-btn { flex:1; padding:10px; border-radius:var(--radius-sm); border:none; cursor:pointer; font-family:var(--font); font-size:12px; font-weight:700; transition:all 0.2s; }
+.rate-btn.hard { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+.rate-btn.medium { background:rgba(245,158,11,0.15); color:var(--gold2); border:1px solid rgba(245,158,11,0.3); }
+.rate-btn.easy { background:rgba(34,197,94,0.15); color:var(--green); border:1px solid rgba(34,197,94,0.3); }
+.rate-btn:hover { transform:translateY(-1px); }
+
+.flash-new-form { display:none; }
+.flash-new-form.open { display:block; margin-top:12px; animation:fadeUp 0.2s ease; }
+
+/* ─── TIMETABLE ─── */
+.timetable-grid { margin:0 12px; }
+.tt-day-row { margin-bottom:12px; }
+.tt-day-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text3); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.tt-slots { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:4px; }
+.tt-slots::-webkit-scrollbar { display:none; }
+.tt-slot {
+  flex-shrink:0; width:90px; padding:8px; border-radius:var(--radius-sm);
+  border:1px solid var(--border); background:var(--surface); cursor:pointer;
+  transition:all 0.2s; position:relative;
+}
+.tt-slot:hover { border-color:var(--accent); }
+.tt-slot.has-session { border-color:rgba(168,85,247,0.4); }
+.tt-time { font-family:var(--font-mono); font-size:11px; color:var(--text3); margin-bottom:4px; }
+.tt-subj { font-size:11px; font-weight:600; color:var(--accent3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tt-add { font-size:11px; color:var(--text3); display:flex; align-items:center; gap:4px; }
+.tt-add-slot {
+  flex-shrink:0; width:36px; height:60px; border-radius:var(--radius-sm);
+  border:1px dashed var(--border); background:transparent; display:flex;
+  align-items:center; justify-content:center; cursor:pointer; color:var(--text3);
+  font-size:20px; transition:all 0.2s;
+}
+.tt-add-slot:hover { border-color:var(--accent); color:var(--accent3); }
+
+/* ─── NOTES ─── */
+.notes-list { padding:0 12px; }
+.note-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:14px; margin-top:8px; cursor:pointer; transition:all 0.2s;
+}
+.note-card:hover { border-color:var(--accent); }
+.note-title { font-size:13px; font-weight:700; margin-bottom:4px; }
+.note-preview { font-size:12px; color:var(--text3); line-height:1.5; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.note-meta { display:flex; gap:8px; margin-top:6px; align-items:center; }
+.note-tag { font-size:10px; padding:2px 8px; border-radius:10px; background:rgba(124,58,237,0.1); color:var(--accent3); }
+.note-date { font-size:10px; color:var(--text3); }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100;
+  display:none; align-items:flex-end; justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open { display:flex; animation:fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.modal {
+  width:100%; max-width:520px; background:var(--surface);
+  border-radius:var(--radius) var(--radius) 0 0; padding:20px;
+  border-top:1px solid var(--border);
+  animation: slideUp 0.3s cubic-bezier(0.4,0,0.2,1);
+  max-height:85vh; overflow-y:auto;
+}
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:none; } }
+.modal-title { font-size:16px; font-weight:700; margin-bottom:16px; display:flex; align-items:center; gap:8px; justify-content:space-between; }
+.modal-close { background:none; border:none; cursor:pointer; font-size:20px; color:var(--text3); }
+
+/* ─── GOAL TRACKER ─── */
+.goal-bar-wrap { margin-top:8px; }
+.goal-bar { height:8px; background:var(--surface2); border-radius:20px; overflow:hidden; margin-top:4px; }
+.goal-fill { height:100%; border-radius:20px; background: linear-gradient(to right, var(--accent), var(--teal)); transition:width 0.5s; }
+.goal-info { display:flex; justify-content:space-between; font-size:11px; color:var(--text3); margin-top:4px; }
+
+/* ─── BADGE SYSTEM ─── */
+.badges-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:0 12px 12px; }
+.badge {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+  padding:10px 6px; text-align:center; transition:all 0.2s;
+}
+.badge.earned { border-color:rgba(245,158,11,0.4); background:rgba(245,158,11,0.05); }
+.badge .b-icon { font-size:24px; margin-bottom:4px; filter: grayscale(1) opacity(0.3); }
+.badge.earned .b-icon { filter:none; }
+.badge .b-name { font-size:9px; color:var(--text3); font-weight:600; text-transform:uppercase; letter-spacing:0.3px; }
+.badge.earned .b-name { color:var(--gold); }
+
+/* ─── NOTIFICATION TOAST ─── */
+.toast {
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--surface3); border:1px solid var(--border); border-radius:var(--radius);
+  padding:12px 20px; font-size:13px; font-weight:600; z-index:200;
+  opacity:0; transition:all 0.3s; white-space:nowrap; max-width:90vw; text-align:center;
+  box-shadow: var(--shadow-lg);
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast.success { border-color:rgba(34,197,94,0.4); color:var(--green); }
+.toast.error { border-color:rgba(239,68,68,0.4); color:var(--red); }
+.toast.info { border-color:rgba(124,58,237,0.4); color:var(--accent3); }
+
+/* ─── ONLINE/OFFLINE INDICATOR ─── */
+.offline-bar {
+  display:none; background:rgba(239,68,68,0.15); border-bottom:1px solid rgba(239,68,68,0.3);
+  text-align:center; padding:6px; font-size:11px; color:var(--red); font-weight:600;
+}
+.offline-bar.show { display:block; }
+.online-bar {
+  display:none; background:rgba(34,197,94,0.15); border-bottom:1px solid rgba(34,197,94,0.3);
+  text-align:center; padding:6px; font-size:11px; color:var(--green); font-weight:600;
+}
+.online-bar.show { display:block; animation: hideAfter 3s ease forwards; }
+@keyframes hideAfter { 0%,70% { opacity:1; } 100% { opacity:0; display:none; } }
+
+/* ─── SHARE MODAL ─── */
+.share-btns { display:flex; flex-direction:column; gap:8px; }
+.share-btn {
+  padding:12px 16px; border-radius:var(--radius-sm); border:1px solid var(--border);
+  background:var(--surface2); color:var(--text); font-family:var(--font); font-size:13px;
+  font-weight:600; cursor:pointer; display:flex; align-items:center; gap:10px; transition:all 0.2s;
+}
+.share-btn:hover { border-color:var(--accent); background:var(--surface3); }
+
+/* ─── INSTALL BANNER ─── */
+.install-banner {
+  display:none; margin:12px; background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(20,184,166,0.05));
+  border:1px solid rgba(124,58,237,0.3); border-radius:var(--radius); padding:14px;
+  align-items:center; gap:12px;
+}
+.install-banner.show { display:flex; }
+.install-info { flex:1; }
+.install-info h4 { font-size:13px; font-weight:700; color:var(--accent3); }
+.install-info p { font-size:11px; color:var(--text3); margin-top:2px; }
+.install-btn {
+  padding:8px 14px; border-radius:var(--radius-sm); background:var(--accent);
+  border:none; color:#fff; font-size:12px; font-weight:700; cursor:pointer; font-family:var(--font);
+  white-space:nowrap;
+}
+
+/* ─── STUDY GOAL ─── */
+.goal-input-row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+.goal-input-row input {
+  flex:1; padding:8px 12px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); color:var(--text); font-family:var(--font); font-size:13px; outline:none;
+}
+.goal-input-row input:focus { border-color:var(--accent); }
+.goal-input-row .add-btn { flex:0; white-space:nowrap; padding:8px 16px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- Offline / Online Bars -->
+<div class="offline-bar" id="offlineBar">⚠️ Offline — Data saved locally</div>
+<div class="online-bar" id="onlineBar">✅ Back online</div>
+
+<!-- Install Banner -->
+<div class="install-banner" id="installBanner">
+  <div style="font-size:28px">📲</div>
+  <div class="install-info">
+    <h4>Install App</h4>
+    <p>Add to home screen for offline access</p>
+  </div>
+  <button class="install-btn" id="installBtn">Install</button>
+  <button class="modal-close" onclick="document.getElementById('installBanner').classList.remove('show')">✕</button>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">CA <span>Study</span></div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="streak-badge" id="streakBadge">🔥 <span id="streakCount">0</span>d</div>
+    <div class="icon-btn" title="Share Progress" onclick="openShareModal()">📤</div>
+    <div class="icon-btn" title="Export/Import" onclick="openExportModal()">💾</div>
+  </div>
+</header>
+
+<!-- Today Banner -->
+<div class="today-banner">
+  <div class="today-stats">
+    <div class="today-stat">
+      <div class="val" id="todayHrs">0h 0m</div>
+      <div class="lbl">Today</div>
+    </div>
+    <div class="today-stat">
+      <div class="val" id="weekHrs">0h</div>
+      <div class="lbl">This Week</div>
+    </div>
+    <div class="today-stat">
+      <div class="val" id="goalProgress">0/6h</div>
+      <div class="lbl">Goal</div>
+    </div>
+  </div>
+  <div class="progress-ring">
+    <svg width="42" height="42" viewBox="0 0 42 42">
+      <circle class="bg-circle" cx="21" cy="21" r="17"/>
+      <circle class="fg-circle" cx="21" cy="21" r="17" id="goalRing"
+        stroke-dasharray="107" stroke-dashoffset="107"/>
+    </svg>
+    <div class="pct" id="goalPct">0%</div>
+  </div>
+</div>
+
+<!-- Nav -->
+<nav id="mainNav">
+  <div class="nav-tab active" data-tab="timer" onclick="switchTab('timer')"><span class="tab-icon">⏱</span>Timer</div>
+  <div class="nav-tab" data-tab="logs" onclick="switchTab('logs')"><span class="tab-icon">📋</span>Logs</div>
+  <div class="nav-tab" data-tab="stats" onclick="switchTab('stats')"><span class="tab-icon">📊</span>Stats</div>
+  <div class="nav-tab" data-tab="subjects" onclick="switchTab('subjects')"><span class="tab-icon">📚</span>Subjects</div>
+  <div class="nav-tab" data-tab="flashcards" onclick="switchTab('flashcards')"><span class="tab-icon">🃏</span>Flash</div>
+  <div class="nav-tab" data-tab="timetable" onclick="switchTab('timetable')"><span class="tab-icon">📅</span>Schedule</div>
+  <div class="nav-tab" data-tab="notes" onclick="switchTab('notes')"><span class="tab-icon">📝</span>Notes</div>
+  <div class="nav-tab" data-tab="goals" onclick="switchTab('goals')"><span class="tab-icon">🎯</span>Goals</div>
+</nav>
+
+<main>
+
+<!-- ══════════════ TIMER TAB ══════════════ -->
+<div class="tab-panel active" id="tab-timer">
+  <div class="card">
+    <div class="timer-modes">
+      <button class="mode-btn active" id="modeSW" onclick="setMode('stopwatch')">⏱ Stopwatch</button>
+      <button class="mode-btn" id="modeCD" onclick="setMode('countdown')">⏳ Countdown</button>
+      <button class="mode-btn" id="modePM" onclick="setMode('pomodoro')">🍅 Pomodoro</button>
+    </div>
+
+    <select class="subject-select" id="timerSubject" onchange="updateChapterOptions()">
+      <option value="">— Select Subject —</option>
+    </select>
+    <select class="subject-select" id="timerChapter">
+      <option value="">— Select Chapter —</option>
+    </select>
+
+    <!-- Countdown Settings -->
+    <div class="countdown-settings" id="countdownSettings">
+      <div class="time-input-row">
+        <input class="time-input-box" id="cdHr" type="number" min="0" max="23" value="0" placeholder="00">
+        <span class="time-sep">:</span>
+        <input class="time-input-box" id="cdMin" type="number" min="0" max="59" value="25" placeholder="00">
+        <span class="time-sep">:</span>
+        <input class="time-input-box" id="cdSec" type="number" min="0" max="59" value="0" placeholder="00">
+      </div>
+    </div>
+
+    <!-- Pomodoro Settings -->
+    <div class="pomo-settings" id="pomoSettings">
+      <div class="pomo-row">
+        <div class="pomo-input-grp">
+          <label>Focus (min)</label>
+          <input type="number" id="pomoFocus" value="25" min="1" max="90">
+        </div>
+        <div class="pomo-input-grp">
+          <label>Short Break</label>
+          <input type="number" id="pomoShort" value="5" min="1" max="30">
+        </div>
+        <div class="pomo-input-grp">
+          <label>Long Break</label>
+          <input type="number" id="pomoLong" value="15" min="5" max="60">
+        </div>
+      </div>
+    </div>
+
+    <!-- Clock -->
+    <div class="clock-wrap">
+      <div class="clock-face" id="clockDisplay">00:00:00</div>
+      <div class="clock-phase" id="clockPhase">Ready to study</div>
+      <div class="pomo-dots" id="pomoDots"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="timer-controls">
+      <button class="ctrl-btn secondary" onclick="resetTimer()">↺ Reset</button>
+      <button class="ctrl-btn primary" id="startStopBtn" onclick="toggleTimer()">▶ Start</button>
+    </div>
+
+    <!-- Save Log -->
+    <button class="save-log-btn" id="saveLogBtn" onclick="saveCurrentSession()" disabled>✓ Save Session</button>
+
+    <!-- System Stopwatch Connect -->
+    <div class="stopwatch-connect">
+      <div class="sw-icon">⌚</div>
+      <div class="sw-info">
+        <h4>System Stopwatch Sync</h4>
+        <p>Open your phone's clock/stopwatch alongside this timer, or let this app send a background notification when your session ends.</p>
+      </div>
+      <button class="sw-btn" onclick="connectSystemStopwatch()">Connect</button>
+    </div>
+
+    <!-- Manual Entry -->
+    <button class="manual-log-toggle" onclick="toggleManualForm()">✏️ Manual Entry ▼</button>
+    <div class="manual-form" id="manualForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Subject</label>
+          <select class="subject-select" id="manSubject" style="margin:0" onchange="updateManualChapters()">
+            <option value="">— Select —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Chapter</label>
+          <select class="subject-select" id="manChapter" style="margin:0">
+            <option value="">— Select —</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="manDate">
+        </div>
+        <div class="form-group">
+          <label>Hours</label>
+          <input type="number" id="manHrs" min="0" max="12" step="0.5" placeholder="e.g. 2">
+        </div>
+        <div class="form-group">
+          <label>Minutes</label>
+          <input type="number" id="manMins" min="0" max="59" placeholder="e.g. 30">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:8px">
+        <label>Note (optional)</label>
+        <input type="text" id="manNote" placeholder="e.g. Completed unit costing...">
+      </div>
+      <button class="add-btn" onclick="addManualLog()">📌 Add Manual Log</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LOGS TAB ══════════════ -->
+<div class="tab-panel" id="tab-logs">
+  <div class="filter-bar">
+    <button class="filter-chip active" data-filter="all" onclick="filterLogs('all', this)">All</button>
+    <button class="filter-chip" data-filter="today" onclick="filterLogs('today', this)">Today</button>
+    <button class="filter-chip" data-filter="week" onclick="filterLogs('week', this)">This Week</button>
+    <button class="filter-chip" data-filter="month" onclick="filterLogs('month', this)">This Month</button>
+  </div>
+  <div class="log-list" id="logList"></div>
+</div>
+
+<!-- ══════════════ STATS TAB ══════════════ -->
+<div class="tab-panel" id="tab-stats">
+  <div class="stats-grid">
+    <div class="stat-card accent"><div class="sv" id="statTotal">0h</div><div class="sl">Total Hours</div></div>
+    <div class="stat-card gold"><div class="sv" id="statStreak">0</div><div class="sl">Day Streak 🔥</div></div>
+    <div class="stat-card teal"><div class="sv" id="statSessions">0</div><div class="sl">Sessions</div></div>
+    <div class="stat-card green"><div class="sv" id="statAvg">0h</div><div class="sl">Daily Avg</div></div>
+  </div>
+
+  <div class="chart-container card" style="margin-top:0">
+    <div class="chart-title">Weekly Study Trend</div>
+    <div class="weekly-chart" id="weeklyChart"></div>
+  </div>
+
+  <div class="chart-container card" style="margin-top:8px">
+    <div class="chart-title">Hours by Subject</div>
+    <div class="bar-chart" id="subjectBarChart"></div>
+  </div>
+
+  <div class="chart-container card" style="margin-top:8px; margin-bottom:12px">
+    <div class="chart-title">Chapter Coverage</div>
+    <div class="bar-chart" id="chapterCoverageChart"></div>
+  </div>
+</div>
+
+<!-- ══════════════ SUBJECTS TAB ══════════════ -->
+<div class="tab-panel" id="tab-subjects">
+  <div class="subject-grid" id="subjectGrid"></div>
+</div>
+
+<!-- ══════════════ FLASHCARDS TAB ══════════════ -->
+<div class="tab-panel" id="tab-flashcards">
+  <div class="card">
+    <div class="card-title">Flashcard Deck</div>
+    <div class="flash-controls" id="flashDeckBtns"></div>
+
+    <div id="flashcardArea">
+      <div class="flashcard-wrap" onclick="flipCard()">
+        <div class="flashcard" id="flashcard">
+          <div class="flashcard-face flashcard-front">
+            <div class="fc-hint">TAP TO FLIP • QUESTION</div>
+            <div class="fc-text" id="fcQuestion">Select a deck to start reviewing flashcards</div>
+          </div>
+          <div class="flashcard-face flashcard-back">
+            <div class="fc-hint">ANSWER</div>
+            <div class="fc-answer" id="fcAnswer">—</div>
+            <div class="fc-tag" id="fcTag"></div>
+          </div>
+        </div>
+      </div>
+      <div id="fcProgress" style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:10px;font-family:var(--font-mono)">0 / 0</div>
+      <div class="flash-rate">
+        <button class="rate-btn hard" onclick="rateCard('hard')">😓 Hard</button>
+        <button class="rate-btn medium" onclick="rateCard('medium')">🤔 Medium</button>
+        <button class="rate-btn easy" onclick="rateCard('easy')">😊 Easy</button>
+      </div>
+    </div>
+
+    <button class="manual-log-toggle" style="margin-top:12px" onclick="toggleFlashForm()">➕ Add Flashcard</button>
+    <div class="flash-new-form" id="flashNewForm">
+      <div class="form-group" style="margin-bottom:8px">
+        <label>Subject</label>
+        <select class="subject-select" id="fcSubject" style="margin:0"></select>
+      </div>
+      <div class="form-group" style="margin-bottom:8px">
+        <label>Question</label>
+        <textarea id="fcQuestion2" rows="2" style="width:100%;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;outline:none;resize:none;" placeholder="Enter question..."></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:8px">
+        <label>Answer</label>
+        <textarea id="fcAnswer2" rows="3" style="width:100%;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;outline:none;resize:none;" placeholder="Enter answer..."></textarea>
+      </div>
+      <button class="add-btn" onclick="addFlashcard()">Add Flashcard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TIMETABLE TAB ══════════════ -->
+<div class="tab-panel" id="tab-timetable">
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">Weekly Study Schedule</div>
+    <div class="timetable-grid" id="timetableGrid"></div>
+  </div>
+</div>
+
+<!-- ══════════════ NOTES TAB ══════════════ -->
+<div class="tab-panel" id="tab-notes">
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">Quick Notes</div>
+    <select class="subject-select" id="noteSubjectFilter" onchange="renderNotes()">
+      <option value="">All Subjects</option>
+    </select>
+    <button class="add-btn" onclick="openNoteModal()" style="margin-top:8px">➕ New Note</button>
+  </div>
+  <div class="notes-list" id="notesList"></div>
+</div>
+
+<!-- ══════════════ GOALS TAB ══════════════ -->
+<div class="tab-panel" id="tab-goals">
+  <div class="card">
+    <div class="card-title">Daily Study Goal</div>
+    <div class="goal-input-row">
+      <input type="number" id="dailyGoalInput" min="1" max="16" placeholder="Hours per day (e.g. 6)" value="6">
+      <button class="add-btn" onclick="setDailyGoal()">Set</button>
+    </div>
+    <div class="goal-bar-wrap" id="goalBarWrap"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Chapter Goals</div>
+    <div id="chapterGoalsList"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">Achievements 🏆</div>
+  </div>
+  <div class="badges-grid" id="badgesGrid"></div>
+</div>
+
+</main>
+
+</div><!-- /app -->
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <div class="modal-title">Share Progress <button class="modal-close" onclick="closeModal('shareModal')">✕</button></div>
+    <div class="share-btns">
+      <button class="share-btn" onclick="copyShareText()">📋 Copy Summary Text</button>
+      <button class="share-btn" onclick="exportJSON()">💾 Export Full Data (JSON)</button>
+      <button class="share-btn" onclick="shareNative()">📤 Share via Device</button>
+      <button class="share-btn" onclick="triggerImport()">📥 Import Data</button>
+    </div>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- Export Modal (also triggered by icon) -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <div class="modal-title">Data Backup <button class="modal-close" onclick="closeModal('exportModal')">✕</button></div>
+    <div class="share-btns">
+      <button class="share-btn" onclick="exportJSON()">💾 Export All Data (JSON)</button>
+      <button class="share-btn" onclick="triggerImport()">📥 Import / Restore</button>
+    </div>
+    <input type="file" id="importFile2" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- Note Modal -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal">
+    <div class="modal-title"><span id="noteModalTitle">New Note</span> <button class="modal-close" onclick="closeModal('noteModal')">✕</button></div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label>Subject</label>
+      <select class="subject-select" id="noteSubject" style="margin:0"></select>
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label>Chapter</label>
+      <select class="subject-select" id="noteChapter" style="margin:0"></select>
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label>Title</label>
+      <input type="text" id="noteTitle" placeholder="Note title...">
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label>Content</label>
+      <textarea id="noteContent" rows="5" style="width:100%;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;outline:none;resize:vertical;" placeholder="Write your note here..."></textarea>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Tag</label>
+      <input type="text" id="noteTag" placeholder="e.g. important, revision...">
+    </div>
+    <button class="add-btn" onclick="saveNote()">Save Note</button>
+  </div>
+</div>
+
+<!-- Timetable Slot Modal -->
+<div class="modal-overlay" id="slotModal">
+  <div class="modal">
+    <div class="modal-title">Add Schedule Slot <button class="modal-close" onclick="closeModal('slotModal')">✕</button></div>
+    <input type="hidden" id="slotDay">
+    <div class="form-group" style="margin-bottom:8px">
+      <label>Time</label>
+      <input type="time" id="slotTime">
+    </div>
+    <div class="form-group" style="margin-bottom:8px">
+      <label>Subject</label>
+      <select class="subject-select" id="slotSubject" style="margin:0"></select>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Duration</label>
+      <select class="subject-select" id="slotDur" style="margin:0">
+        <option value="60">1 hour</option>
+        <option value="90">1.5 hours</option>
+        <option value="120" selected>2 hours</option>
+        <option value="180">3 hours</option>
+      </select>
+    </div>
+    <button class="add-btn" onclick="saveSlot()">Add Slot</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA — CA INTER ICAI NEW SCHEME
+// ═══════════════════════════════════════════════
+const CA_SUBJECTS = [
+  {
+    id:'adv-acct', name:'Advanced Accounting', paper:'Paper 1', group:1,
+    color:'#7c3aed',
+    chapters:[
+      {id:'aa1',name:'Framework for Preparation of Financial Statements',wt:8},
+      {id:'aa2',name:'Accounting Standards (AS 1–29)',wt:15},
+      {id:'aa3',name:'Company Accounts – Share Capital',wt:10},
+      {id:'aa4',name:'Company Accounts – Debentures',wt:8},
+      {id:'aa5',name:'Admission, Retirement & Death of Partner',wt:12},
+      {id:'aa6',name:'Dissolution of Partnership Firm',wt:8},
+      {id:'aa7',name:'Branch Accounts',wt:8},
+      {id:'aa8',name:'Hire Purchase & Instalment Sale',wt:7},
+      {id:'aa9',name:'Investment Accounts',wt:6},
+      {id:'aa10',name:'Insurance Claims',wt:6},
+      {id:'aa11',name:'Single Entry & Incomplete Records',wt:6},
+      {id:'aa12',name:'Accounting for Non-Profit Organisations',wt:6},
+    ]
+  },
+  {
+    id:'corp-law', name:'Corporate & Other Laws', paper:'Paper 2', group:1,
+    color:'#0ea5e9',
+    chapters:[
+      {id:'cl1',name:'Preliminary (Companies Act 2013)',wt:5},
+      {id:'cl2',name:'Incorporation of Company',wt:8},
+      {id:'cl3',name:'Prospectus & Allotment of Securities',wt:8},
+      {id:'cl4',name:'Share Capital & Debentures',wt:10},
+      {id:'cl5',name:'Acceptance of Deposits',wt:5},
+      {id:'cl6',name:'Registration of Charges',wt:5},
+      {id:'cl7',name:'Management & Administration',wt:10},
+      {id:'cl8',name:'Declaration & Payment of Dividend',wt:6},
+      {id:'cl9',name:'Accounts of Companies',wt:8},
+      {id:'cl10',name:'Audit & Auditors',wt:10},
+      {id:'cl11',name:'The Indian Contract Act 1872',wt:10},
+      {id:'cl12',name:'The Negotiable Instruments Act 1881',wt:10},
+      {id:'cl13',name:'The General Clauses Act 1897',wt:5},
+    ]
+  },
+  {
+    id:'costing', name:'Cost and Management Accounting', paper:'Paper 3', group:1,
+    color:'#f59e0b',
+    chapters:[
+      {id:'co1',name:'Introduction to Cost Accounting',wt:5},
+      {id:'co2',name:'Material Cost',wt:10},
+      {id:'co3',name:'Employee (Labour) Cost',wt:10},
+      {id:'co4',name:'Overheads: Absorption Costing Method',wt:12},
+      {id:'co5',name:'Activity Based Costing (ABC)',wt:8},
+      {id:'co6',name:'Cost Sheet',wt:10},
+      {id:'co7',name:'Cost Accounting Systems',wt:5},
+      {id:'co8',name:'Unit & Batch Costing',wt:5},
+      {id:'co9',name:'Job Costing',wt:5},
+      {id:'co10',name:'Process & Operation Costing',wt:10},
+      {id:'co11',name:'Joint Products & By-products',wt:5},
+      {id:'co12',name:'Service Costing',wt:5},
+      {id:'co13',name:'Standard Costing',wt:10},
+      {id:'co14',name:'Marginal Costing',wt:10},
+    ]
+  },
+  {
+    id:'taxation', name:'Taxation (Income Tax & GST)', paper:'Paper 4', group:1,
+    color:'#ef4444',
+    chapters:[
+      {id:'tx1',name:'Basic Concepts & Residential Status',wt:5},
+      {id:'tx2',name:'Income Exempt from Tax',wt:5},
+      {id:'tx3',name:'Income from Salaries',wt:12},
+      {id:'tx4',name:'Income from House Property',wt:8},
+      {id:'tx5',name:'Profits & Gains from Business / Profession',wt:15},
+      {id:'tx6',name:'Capital Gains',wt:12},
+      {id:'tx7',name:'Income from Other Sources',wt:5},
+      {id:'tx8',name:'Clubbing, Set-off & Carry Forward',wt:5},
+      {id:'tx9',name:'Deductions under Chapter VI-A',wt:8},
+      {id:'tx10',name:'Assessment of Various Entities',wt:5},
+      {id:'tx11',name:'GST — Basic Concepts & Taxable Event',wt:5},
+      {id:'tx12',name:'GST — Charge, Exemptions & Valuation',wt:5},
+      {id:'tx13',name:'GST — Input Tax Credit',wt:5},
+      {id:'tx14',name:'GST — Registration, Returns & Payments',wt:5},
+    ]
+  },
+  {
+    id:'audit', name:'Auditing & Ethics', paper:'Paper 5', group:2,
+    color:'#22c55e',
+    chapters:[
+      {id:'au1',name:'Nature, Objective & Scope of Audit',wt:8},
+      {id:'au2',name:'Audit Strategy, Planning & Programming',wt:8},
+      {id:'au3',name:'Risk Assessment & Internal Control',wt:12},
+      {id:'au4',name:'Audit Evidence',wt:10},
+      {id:'au5',name:'Audit of Items of Financial Statements',wt:12},
+      {id:'au6',name:'Company Audit & Auditor\'s Report',wt:15},
+      {id:'au7',name:'Audit Report',wt:8},
+      {id:'au8',name:'Special Features of Audit',wt:8},
+      {id:'au9',name:'Professional Ethics & Misconduct',wt:10},
+      {id:'au10',name:'Overview of Standards on Auditing',wt:9},
+    ]
+  },
+  {
+    id:'fm-sm', name:'Financial Management & Strategic Management', paper:'Paper 6', group:2,
+    color:'#14b8a6',
+    chapters:[
+      {id:'fm1',name:'Scope & Objectives of Financial Management',wt:5},
+      {id:'fm2',name:'Types of Financing',wt:8},
+      {id:'fm3',name:'Financial Analysis & Planning — Ratio Analysis',wt:10},
+      {id:'fm4',name:'Cost of Capital',wt:10},
+      {id:'fm5',name:'Financing Decisions — Capital Structure',wt:8},
+      {id:'fm6',name:'Dividend Decisions',wt:8},
+      {id:'fm7',name:'Management of Working Capital',wt:12},
+      {id:'fm8',name:'Investment Decisions (Capital Budgeting)',wt:12},
+      {id:'fm9',name:'Overview of Strategic Management',wt:5},
+      {id:'fm10',name:'Environmental Analysis',wt:5},
+      {id:'fm11',name:'Strategic Analysis & Strategic Planning',wt:8},
+      {id:'fm12',name:'Formulation & Implementation of Strategy',wt:9},
+    ]
+  },
+];
+
+// ─── DEFAULT FLASHCARDS ───
+const DEFAULT_FLASHCARDS = [
+  {id:'f1',subjectId:'adv-acct',q:'What is the Matching Concept?',a:'Expenses should be recognised in the same period as the revenues they help generate.',tag:'Accounting Standards'},
+  {id:'f2',subjectId:'costing',q:'What is the formula for Contribution?',a:'Contribution = Sales – Variable Cost (or = Fixed Cost + Profit)',tag:'Marginal Costing'},
+  {id:'f3',subjectId:'taxation',q:'What is the basic exemption limit for individuals below 60 years (AY 2024-25)?',a:'₹2,50,000 under old regime; ₹3,00,000 under new regime (section 115BAC)',tag:'Basic Concepts'},
+  {id:'f4',subjectId:'fm-sm',q:'Formula for Degree of Operating Leverage (DOL)?',a:'DOL = Contribution / EBIT',tag:'Financial Management'},
+  {id:'f5',subjectId:'audit',q:'What is an Engagement Letter?',a:'A written agreement between auditor and client detailing scope, responsibilities, and terms of audit engagement.',tag:'Planning'},
+  {id:'f6',subjectId:'corp-law',q:'What is a "Promoter" under Companies Act 2013?',a:'A person named in the prospectus, identified by the Board, or who controls the company as per the shareholders\' agreement.',tag:'Incorporation'},
+  {id:'f7',subjectId:'costing',q:'What is the formula for Material Usage Variance?',a:'MUV = (Standard Qty – Actual Qty) × Standard Price',tag:'Standard Costing'},
+  {id:'f8',subjectId:'fm-sm',q:'Define Capital Budgeting.',a:'The process of planning and evaluating long-term investment decisions involving significant capital outlay.',tag:'Investment Decisions'},
+];
+
+// ─── APP STATE ───
+let state = {
+  logs: [],
+  chapterDone: {},
+  flashcards: [...DEFAULT_FLASHCARDS],
+  notes: [],
+  timetable: {},
+  dailyGoal: 6,
+  settings: { pomoFocus:25, pomoShort:5, pomoLong:15 }
+};
+
+// Timer state
+let timerMode = 'stopwatch';
+let timerRunning = false;
+let timerSeconds = 0;
+let timerInterval = null;
+let sessionSeconds = 0;
+let pomoPhase = 'focus'; // focus|short|long
+let pomoRound = 0;
+let pomoCompleted = 0;
+let cdTargetSeconds = 0;
+
+// Flashcard state
+let currentDeck = [];
+let currentCardIdx = 0;
+let cardFlipped = false;
+let currentDeckSubject = null;
+
+// ═══════════════════════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════════════════════
+function save() {
+  try { localStorage.setItem('ca_study_v3', JSON.stringify(state)); } catch(e) {}
+}
+function load() {
+  try {
+    const d = localStorage.getItem('ca_study_v3');
+    if (d) {
+      const parsed = JSON.parse(d);
+      state = { ...state, ...parsed };
+      // Merge default flashcards if new ones were added
+      const existing = new Set(state.flashcards.map(f=>f.id));
+      DEFAULT_FLASHCARDS.forEach(f => { if(!existing.has(f.id)) state.flashcards.push(f); });
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelector(`.nav-tab[data-tab="${tab}"]`).classList.add('active');
+  if(tab==='logs') renderLogs('all');
+  if(tab==='stats') renderStats();
+  if(tab==='subjects') renderSubjects();
+  if(tab==='flashcards') renderFlashcardTab();
+  if(tab==='timetable') renderTimetable();
+  if(tab==='notes') renderNotes();
+  if(tab==='goals') renderGoals();
+}
+
+// ═══════════════════════════════════════════════
+//  POPULATE SELECTS
+// ═══════════════════════════════════════════════
+function populateAllSelects() {
+  const selIds = ['timerSubject','manSubject','fcSubject','noteSubjectFilter','noteSubject','slotSubject'];
+  selIds.forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const isFilter = id === 'noteSubjectFilter';
+    el.innerHTML = isFilter ? '<option value="">All Subjects</option>' : '<option value="">— Select Subject —</option>';
+    CA_SUBJECTS.forEach(s => {
+      el.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+    });
+  });
+  updateChapterOptions();
+  updateManualChapters();
+  updateNoteChapters();
+}
+
+function getChaptersForSubject(subjectId) {
+  const s = CA_SUBJECTS.find(s=>s.id===subjectId);
+  return s ? s.chapters : [];
+}
+
+function fillChapterSelect(selEl, subjectId, defaultTxt='— Select Chapter —') {
+  selEl.innerHTML = `<option value="">${defaultTxt}</option>`;
+  getChaptersForSubject(subjectId).forEach(c => {
+    selEl.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+  });
+}
+
+function updateChapterOptions() {
+  const sub = document.getElementById('timerSubject').value;
+  fillChapterSelect(document.getElementById('timerChapter'), sub);
+}
+function updateManualChapters() {
+  const sub = document.getElementById('manSubject').value;
+  fillChapterSelect(document.getElementById('manChapter'), sub);
+}
+function updateNoteChapters() {
+  const sub = document.getElementById('noteSubject') ? document.getElementById('noteSubject').value : '';
+  const el = document.getElementById('noteChapter');
+  if(el) fillChapterSelect(el, sub);
+}
+
+// ═══════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════
+function setMode(mode) {
+  timerMode = mode;
+  resetTimer();
+  document.getElementById('modeSW').classList.toggle('active', mode==='stopwatch');
+  document.getElementById('modeCD').classList.toggle('active', mode==='countdown');
+  document.getElementById('modePM').classList.toggle('active', mode==='pomodoro');
+  document.getElementById('countdownSettings').classList.toggle('visible', mode==='countdown');
+  document.getElementById('pomoSettings').classList.toggle('visible', mode==='pomodoro');
+  document.getElementById('pomoDots').style.display = mode==='pomodoro' ? 'flex' : 'none';
+  document.getElementById('clockPhase').textContent = 'Ready to study';
+  const clock = document.getElementById('clockDisplay');
+  clock.classList.remove('running','break-time');
+}
+
+function toggleTimer() {
+  if(timerRunning) pauseTimer(); else startTimer();
+}
+
+function startTimer() {
+  if(timerMode==='countdown' && timerSeconds===0 && sessionSeconds===0) {
+    const h = parseInt(document.getElementById('cdHr').value)||0;
+    const m = parseInt(document.getElementById('cdMin').value)||0;
+    const s = parseInt(document.getElementById('cdSec').value)||0;
+    cdTargetSeconds = h*3600+m*60+s;
+    if(cdTargetSeconds===0) { showToast('Set a duration first','error'); return; }
+    timerSeconds = cdTargetSeconds;
+  }
+  if(timerMode==='pomodoro' && timerSeconds===0 && sessionSeconds===0) {
+    const focus = parseInt(document.getElementById('pomoFocus').value)||25;
+    timerSeconds = focus*60;
+    pomoPhase='focus';
+    renderPomoDots();
+  }
+  timerRunning = true;
+  document.getElementById('startStopBtn').textContent = '⏸ Pause';
+  document.getElementById('clockDisplay').classList.add('running');
+  timerInterval = setInterval(tickTimer, 1000);
+  schedulePomodoroNotif();
+}
+
+function pauseTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  document.getElementById('startStopBtn').textContent = '▶ Resume';
+  document.getElementById('clockDisplay').classList.remove('running');
+}
+
+function resetTimer() {
+  pauseTimer();
+  timerSeconds = 0; sessionSeconds = 0; pomoRound = 0; pomoCompleted = 0; cardFlipped = false;
+  pomoPhase = 'focus';
+  document.getElementById('startStopBtn').textContent = '▶ Start';
+  document.getElementById('clockDisplay').textContent = '00:00:00';
+  document.getElementById('clockDisplay').classList.remove('running','break-time');
+  document.getElementById('clockPhase').textContent = 'Ready to study';
+  document.getElementById('saveLogBtn').disabled = true;
+  renderPomoDots();
+}
+
+function tickTimer() {
+  if(timerMode==='stopwatch') {
+    timerSeconds++;
+    sessionSeconds++;
+    updateClockDisplay(timerSeconds);
+    document.getElementById('clockPhase').textContent = 'Focus session in progress...';
+  } else if(timerMode==='countdown') {
+    timerSeconds--;
+    if(timerSeconds<=0) {
+      timerSeconds=0;
+      sessionSeconds = cdTargetSeconds;
+      updateClockDisplay(0);
+      pauseTimer();
+      document.getElementById('clockPhase').textContent = '✅ Time is up!';
+      document.getElementById('saveLogBtn').disabled = false;
+      triggerNotification('Timer Complete!','Your study session is done. Save your log.');
+      return;
+    }
+    sessionSeconds = cdTargetSeconds - timerSeconds;
+    updateClockDisplay(timerSeconds);
+  } else if(timerMode==='pomodoro') {
+    timerSeconds--;
+    if(timerSeconds<=0) {
+      handlePomoPhaseEnd();
+      return;
+    }
+    if(pomoPhase==='focus') sessionSeconds++;
+    updateClockDisplay(timerSeconds);
+  }
+  if(sessionSeconds > 0) document.getElementById('saveLogBtn').disabled = false;
+  updateHeaderStats();
+}
+
+function handlePomoPhaseEnd() {
+  clearInterval(timerInterval);
+  timerRunning=false;
+  const focusMin = parseInt(document.getElementById('pomoFocus').value)||25;
+  const shortMin = parseInt(document.getElementById('pomoShort').value)||5;
+  const longMin = parseInt(document.getElementById('pomoLong').value)||15;
+
+  if(pomoPhase==='focus') {
+    pomoCompleted++;
+    renderPomoDots();
+    if(pomoCompleted%4===0) {
+      pomoPhase='long';
+      timerSeconds = longMin*60;
+      document.getElementById('clockDisplay').classList.add('break-time');
+      document.getElementById('clockDisplay').classList.remove('running');
+      document.getElementById('clockPhase').textContent='☕ Long Break — Well done!';
+      triggerNotification('Long Break!','Great job! Take a well-deserved long break.');
+    } else {
+      pomoPhase='short';
+      timerSeconds = shortMin*60;
+      document.getElementById('clockDisplay').classList.add('break-time');
+      document.getElementById('clockDisplay').classList.remove('running');
+      document.getElementById('clockPhase').textContent='☕ Short Break';
+      triggerNotification('Short Break!','Focus done! Take a quick break.');
+    }
+  } else {
+    pomoPhase='focus';
+    timerSeconds = focusMin*60;
+    document.getElementById('clockDisplay').classList.remove('break-time');
+    document.getElementById('clockPhase').textContent='🎯 Focus Session';
+    triggerNotification('Focus Time!','Break over. Back to studying!');
+  }
+  updateClockDisplay(timerSeconds);
+  document.getElementById('saveLogBtn').disabled = sessionSeconds===0;
+  // auto restart
+  timerRunning=true;
+  document.getElementById('startStopBtn').textContent='⏸ Pause';
+  document.getElementById('clockDisplay').classList.toggle('running', pomoPhase==='focus');
+  timerInterval = setInterval(tickTimer,1000);
+}
+
+function updateClockDisplay(sec) {
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  document.getElementById('clockDisplay').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function renderPomoDots() {
+  const wrap = document.getElementById('pomoDots');
+  if(timerMode!=='pomodoro') { wrap.innerHTML=''; return; }
+  wrap.innerHTML='';
+  for(let i=0;i<4;i++){
+    const d=document.createElement('div');
+    d.className='pomo-dot';
+    if(i<pomoCompleted%4) d.classList.add('done');
+    if(i===pomoCompleted%4 && pomoPhase==='focus') d.classList.add('active');
+    wrap.appendChild(d);
+  }
+}
+
+function saveCurrentSession() {
+  const subId = document.getElementById('timerSubject').value;
+  const chId = document.getElementById('timerChapter').value;
+  if(!subId) { showToast('Select a subject first','error'); return; }
+  if(sessionSeconds < 60) { showToast('Session too short to save','error'); return; }
+  addLog({ subjectId:subId, chapterId:chId, seconds:sessionSeconds, note:'', date:new Date().toISOString() });
+  sessionSeconds=0;
+  document.getElementById('saveLogBtn').disabled=true;
+  if(!timerRunning) resetTimer();
+  showToast('Session saved! 🎉','success');
+  updateHeaderStats();
+  checkBadges();
+}
+
+// ═══════════════════════════════════════════════
+//  LOGS
+// ═══════════════════════════════════════════════
+function addLog(log) {
+  if(!log.id) log.id = Date.now().toString();
+  state.logs.unshift(log);
+  save();
+}
+
+function renderLogs(filter) {
+  const list = document.getElementById('logList');
+  const now = new Date();
+  const todayStr = now.toDateString();
+  const weekAgo = new Date(now - 7*86400000);
+  const monthAgo = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  let logs = state.logs;
+  if(filter==='today') logs = logs.filter(l => new Date(l.date).toDateString()===todayStr);
+  else if(filter==='week') logs = logs.filter(l => new Date(l.date) >= weekAgo);
+  else if(filter==='month') logs = logs.filter(l => new Date(l.date) >= monthAgo);
+
+  if(logs.length===0) {
+    list.innerHTML=`<div class="empty-state"><div class="es-icon">📭</div><p>No sessions logged yet.<br>Start a timer and save your first session!</p></div>`;
+    return;
+  }
+
+  list.innerHTML = logs.map(log => {
+    const sub = CA_SUBJECTS.find(s=>s.id===log.subjectId);
+    const ch = sub?.chapters.find(c=>c.id===log.chapterId);
+    const h=Math.floor(log.seconds/3600), m=Math.floor((log.seconds%3600)/60);
+    const timeStr = h>0 ? `${h}h ${m}m` : `${m}m`;
+    const d=new Date(log.date);
+    const dateStr = d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    return `<div class="log-item">
+      <div class="log-color" style="background:${sub?.color||'var(--accent)'}"></div>
+      <div class="log-info">
+        <div class="log-subject">${sub?.name||log.subjectId||'Unknown'}</div>
+        <div class="log-chapter">${ch?.name||'General Study'}</div>
+        <div class="log-meta">
+          <span class="log-time">⏱ ${timeStr}</span>
+          <span class="log-date">${dateStr}</span>
+        </div>
+        ${log.note ? `<div class="log-note">📝 ${log.note}</div>` : ''}
+      </div>
+      <button class="log-del" onclick="deleteLog('${log.id}')">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteLog(id) {
+  state.logs = state.logs.filter(l=>l.id!==id);
+  save();
+  renderLogs(document.querySelector('.filter-chip.active')?.dataset?.filter||'all');
+  updateHeaderStats();
+}
+
+function filterLogs(filter, el) {
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderLogs(filter);
+}
+
+function addManualLog() {
+  const subId = document.getElementById('manSubject').value;
+  const chId = document.getElementById('manChapter').value;
+  const date = document.getElementById('manDate').value;
+  const hrs = parseFloat(document.getElementById('manHrs').value)||0;
+  const mins = parseInt(document.getElementById('manMins').value)||0;
+  const note = document.getElementById('manNote').value;
+  if(!subId||!date||(hrs===0&&mins===0)) { showToast('Fill subject, date & duration','error'); return; }
+  const seconds = hrs*3600 + mins*60;
+  addLog({subjectId:subId, chapterId:chId, seconds, note, date:new Date(date).toISOString()});
+  showToast('Manual log added ✓','success');
+  document.getElementById('manHrs').value='';
+  document.getElementById('manMins').value='';
+  document.getElementById('manNote').value='';
+  updateHeaderStats();
+}
+
+function toggleManualForm() {
+  const f = document.getElementById('manualForm');
+  f.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════
+//  HEADER STATS
+// ═══════════════════════════════════════════════
+function updateHeaderStats() {
+  const now = new Date();
+  const todayStr = now.toDateString();
+  const weekAgo = new Date(now - 7*86400000);
+
+  const todaySec = state.logs.filter(l=>new Date(l.date).toDateString()===todayStr).reduce((a,l)=>a+l.seconds,0);
+  const weekSec = state.logs.filter(l=>new Date(l.date)>=weekAgo).reduce((a,l)=>a+l.seconds,0);
+  const goalSec = state.dailyGoal * 3600;
+  const pct = Math.min(100, Math.round(todaySec/goalSec*100));
+
+  const th=Math.floor(todaySec/3600), tm=Math.floor((todaySec%3600)/60);
+  const wh=Math.floor(weekSec/3600);
+
+  document.getElementById('todayHrs').textContent = `${th}h ${tm}m`;
+  document.getElementById('weekHrs').textContent = `${wh}h`;
+  document.getElementById('goalProgress').textContent = `${th}/${state.dailyGoal}h`;
+  document.getElementById('goalPct').textContent = pct+'%';
+
+  const circumference = 107;
+  const offset = circumference - (pct/100)*circumference;
+  document.getElementById('goalRing').style.strokeDashoffset = offset;
+
+  // Streak
+  const streak = calcStreak();
+  document.getElementById('streakCount').textContent = streak;
+  document.getElementById('statStreak').textContent = streak;
+}
+
+function calcStreak() {
+  const days = new Set(state.logs.map(l=>new Date(l.date).toDateString()));
+  let streak=0, d=new Date();
+  while(days.has(d.toDateString())) {
+    streak++;
+    d = new Date(d-86400000);
+  }
+  return streak;
+}
+
+// ═══════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════
+function renderStats() {
+  const totalSec = state.logs.reduce((a,l)=>a+l.seconds,0);
+  const sessions = state.logs.length;
+  const totalH = (totalSec/3600).toFixed(1);
+  // unique days
+  const days = new Set(state.logs.map(l=>new Date(l.date).toDateString())).size;
+  const avgH = days>0 ? (totalSec/days/3600).toFixed(1) : '0.0';
+
+  document.getElementById('statTotal').textContent = totalH+'h';
+  document.getElementById('statSessions').textContent = sessions;
+  document.getElementById('statAvg').textContent = avgH+'h';
+
+  // Weekly
+  const weekChart = document.getElementById('weeklyChart');
+  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const weekData = Array(7).fill(0);
+  const now = new Date();
+  for(let i=6;i>=0;i--) {
+    const d=new Date(now-i*86400000);
+    const ds=d.toDateString();
+    weekData[6-i] = state.logs.filter(l=>new Date(l.date).toDateString()===ds).reduce((a,l)=>a+l.seconds,0)/3600;
+  }
+  const maxW = Math.max(...weekData,0.1);
+  weekChart.innerHTML = weekData.map((h,i) => {
+    const d=new Date(now-(6-i)*86400000);
+    return `<div class="day-bar-wrap">
+      <div class="day-bar-track"><div class="day-bar" style="height:${(h/maxW*100)}%"></div></div>
+      <div class="day-lbl">${dayNames[d.getDay()]}</div>
+      <div class="day-hrs">${h>0?h.toFixed(1):''}</div>
+    </div>`;
+  }).join('');
+
+  // Subject bars
+  const subChart = document.getElementById('subjectBarChart');
+  const subData = CA_SUBJECTS.map(s => ({
+    name: s.name.length>18 ? s.name.substring(0,18)+'…' : s.name,
+    color: s.color,
+    h: state.logs.filter(l=>l.subjectId===s.id).reduce((a,l)=>a+l.seconds,0)/3600
+  })).filter(s=>s.h>0).sort((a,b)=>b.h-a.h);
+  const maxS = Math.max(...subData.map(s=>s.h),0.1);
+  subChart.innerHTML = subData.length===0 ? '<div style="color:var(--text3);font-size:12px;text-align:center;padding:12px">No data yet</div>' :
+    subData.map(s=>`<div class="bar-row">
+      <div class="bar-label">${s.name}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${s.h/maxS*100}%;background:${s.color}">
+          <span class="bar-val">${s.h.toFixed(1)}h</span>
+        </div>
+      </div>
+    </div>`).join('');
+
+  // Chapter coverage
+  const covChart = document.getElementById('chapterCoverageChart');
+  const covData = CA_SUBJECTS.map(s => {
+    const done = s.chapters.filter(c=>state.chapterDone[c.id]).length;
+    return { name: s.name.substring(0,18), total:s.chapters.length, done, color:s.color };
+  });
+  const maxC = Math.max(...covData.map(c=>c.total));
+  covChart.innerHTML = covData.map(c=>`<div class="bar-row">
+    <div class="bar-label">${c.name}</div>
+    <div class="bar-track">
+      <div class="bar-fill" style="width:${c.done/c.total*100}%;background:${c.color}">
+        ${c.done>0?`<span class="bar-val">${c.done}/${c.total}</span>`:''}
+      </div>
+    </div>
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  SUBJECTS
+// ═══════════════════════════════════════════════
+function renderSubjects() {
+  const grid = document.getElementById('subjectGrid');
+  grid.innerHTML = CA_SUBJECTS.map(s => {
+    const totalChapters = s.chapters.length;
+    const doneChapters = s.chapters.filter(c=>state.chapterDone[c.id]).length;
+    const pct = Math.round(doneChapters/totalChapters*100);
+    const studyH = (state.logs.filter(l=>l.subjectId===s.id).reduce((a,l)=>a+l.seconds,0)/3600).toFixed(1);
+
+    return `<div class="subject-card">
+      <div class="subject-header" onclick="toggleChapters('${s.id}')">
+        <div class="subject-name-row">
+          <div class="subject-dot" style="background:${s.color}"></div>
+          <div>
+            <div class="subject-name">${s.name}</div>
+            <div class="subject-paper">Group ${s.group} · ${s.paper}</div>
+          </div>
+        </div>
+        <div class="subject-stats">
+          <div class="subject-pct">${pct}%</div>
+          <div class="subject-hrs">${studyH}h studied</div>
+        </div>
+      </div>
+      <div class="subject-progress-bar">
+        <div class="subject-progress-fill" style="width:${pct}%;background:${s.color}"></div>
+      </div>
+      <div class="chapter-list" id="chapters-${s.id}">
+        ${s.chapters.map(c => {
+          const done = state.chapterDone[c.id];
+          const chH = (state.logs.filter(l=>l.chapterId===c.id).reduce((a,l)=>a+l.seconds,0)/3600).toFixed(1);
+          return `<div class="chapter-item ${done?'done':''}">
+            <div class="ch-check ${done?'checked':''}" onclick="toggleChapter('${c.id}')"></div>
+            <div class="ch-name">${c.name}</div>
+            <div class="ch-meta">
+              <span class="ch-wt">${c.wt}%</span>
+              ${parseFloat(chH)>0?`<span class="ch-hrs">${chH}h</span>`:''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleChapters(subId) {
+  const el = document.getElementById('chapters-'+subId);
+  el.classList.toggle('open');
+}
+
+function toggleChapter(chId) {
+  state.chapterDone[chId] = !state.chapterDone[chId];
+  save();
+  renderSubjects();
+  checkBadges();
+}
+
+// ═══════════════════════════════════════════════
+//  FLASHCARDS
+// ═══════════════════════════════════════════════
+function renderFlashcardTab() {
+  const btns = document.getElementById('flashDeckBtns');
+  const subjects = [...new Set(state.flashcards.map(f=>f.subjectId))];
+  btns.innerHTML = subjects.map(sid => {
+    const s = CA_SUBJECTS.find(s=>s.id===sid);
+    return `<button class="flash-deck-btn ${currentDeckSubject===sid?'active':''}" onclick="selectDeck('${sid}')">${s?.name.split(' ')[0]||sid}</button>`;
+  }).join('');
+
+  // Populate fc subject select
+  const fcSub = document.getElementById('fcSubject');
+  if(fcSub) {
+    fcSub.innerHTML = '<option value="">— Select Subject —</option>';
+    CA_SUBJECTS.forEach(s => fcSub.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+  }
+
+  if(currentDeckSubject) selectDeck(currentDeckSubject, false);
+}
+
+function selectDeck(subjectId, resetIdx=true) {
+  currentDeckSubject = subjectId;
+  currentDeck = state.flashcards.filter(f=>f.subjectId===subjectId);
+  if(resetIdx) currentCardIdx=0;
+  cardFlipped=false;
+  showCard();
+  document.querySelectorAll('.flash-deck-btn').forEach(b=>{
+    b.classList.toggle('active', b.textContent === CA_SUBJECTS.find(s=>s.id===subjectId)?.name.split(' ')[0]);
+  });
+}
+
+function showCard() {
+  const q=document.getElementById('fcQuestion');
+  const a=document.getElementById('fcAnswer');
+  const t=document.getElementById('fcTag');
+  const p=document.getElementById('fcProgress');
+  const card=document.getElementById('flashcard');
+
+  card.classList.remove('flipped');
+  cardFlipped=false;
+
+  if(currentDeck.length===0) {
+    q.textContent='No flashcards in this deck yet. Add some!';
+    a.textContent='—'; t.textContent='';
+    p.textContent='0 / 0'; return;
+  }
+  const c = currentDeck[currentCardIdx];
+  q.textContent = c.q;
+  a.textContent = c.a;
+  t.textContent = c.tag||'';
+  p.textContent = `${currentCardIdx+1} / ${currentDeck.length}`;
+}
+
+function flipCard() {
+  const card=document.getElementById('flashcard');
+  cardFlipped=!cardFlipped;
+  card.classList.toggle('flipped', cardFlipped);
+}
+
+function rateCard(rating) {
+  if(currentDeck.length===0) return;
+  currentCardIdx=(currentCardIdx+1)%currentDeck.length;
+  if(currentCardIdx===0) showToast('Deck complete! 🎉','success');
+  showCard();
+}
+
+function toggleFlashForm() {
+  document.getElementById('flashNewForm').classList.toggle('open');
+}
+
+function addFlashcard() {
+  const subId = document.getElementById('fcSubject').value;
+  const q = document.getElementById('fcQuestion2').value.trim();
+  const a = document.getElementById('fcAnswer2').value.trim();
+  if(!subId||!q||!a) { showToast('Fill all fields','error'); return; }
+  const card = { id:'fc'+Date.now(), subjectId:subId, q, a, tag:'' };
+  state.flashcards.push(card);
+  save();
+  document.getElementById('fcQuestion2').value='';
+  document.getElementById('fcAnswer2').value='';
+  showToast('Flashcard added!','success');
+  if(subId===currentDeckSubject) selectDeck(subId, false);
+  renderFlashcardTab();
+}
+
+// ═══════════════════════════════════════════════
+//  TIMETABLE
+// ═══════════════════════════════════════════════
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+function renderTimetable() {
+  const grid = document.getElementById('timetableGrid');
+  grid.innerHTML = DAYS.map(day => {
+    const slots = (state.timetable[day]||[]);
+    return `<div class="tt-day-row">
+      <div class="tt-day-label">📅 ${day}</div>
+      <div class="tt-slots" id="slots-${day}">
+        ${slots.map((slot,i) => {
+          const s = CA_SUBJECTS.find(s=>s.id===slot.subjectId);
+          return `<div class="tt-slot has-session" onclick="deleteSlot('${day}',${i})">
+            <div class="tt-time">${slot.time} · ${slot.dur}min</div>
+            <div class="tt-subj" style="color:${s?.color||'var(--accent3)'}">${s?.name.split(' ')[0]||'Study'}</div>
+          </div>`;
+        }).join('')}
+        <div class="tt-add-slot" onclick="openSlotModal('${day}')">+</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // populate slot subject
+  const slotSub = document.getElementById('slotSubject');
+  if(slotSub) {
+    slotSub.innerHTML = '<option value="">— Select Subject —</option>';
+    CA_SUBJECTS.forEach(s => slotSub.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+  }
+}
+
+function openSlotModal(day) {
+  document.getElementById('slotDay').value=day;
+  document.getElementById('slotModal').classList.add('open');
+}
+function saveSlot() {
+  const day=document.getElementById('slotDay').value;
+  const time=document.getElementById('slotTime').value;
+  const subjectId=document.getElementById('slotSubject').value;
+  const dur=document.getElementById('slotDur').value;
+  if(!time||!subjectId){showToast('Fill time & subject','error');return;}
+  if(!state.timetable[day]) state.timetable[day]=[];
+  state.timetable[day].push({time,subjectId,dur});
+  state.timetable[day].sort((a,b)=>a.time.localeCompare(b.time));
+  save();
+  closeModal('slotModal');
+  renderTimetable();
+  scheduleSlotNotifications();
+  showToast('Slot added ✓','success');
+}
+function deleteSlot(day,idx) {
+  state.timetable[day].splice(idx,1);
+  save();
+  renderTimetable();
+}
+
+// ═══════════════════════════════════════════════
+//  NOTES
+// ═══════════════════════════════════════════════
+let editNoteId = null;
+
+function renderNotes() {
+  const filter = document.getElementById('noteSubjectFilter')?.value||'';
+  let notes = state.notes;
+  if(filter) notes = notes.filter(n=>n.subjectId===filter);
+
+  const list=document.getElementById('notesList');
+  if(notes.length===0) {
+    list.innerHTML=`<div class="empty-state"><div class="es-icon">📝</div><p>No notes yet.<br>Tap "New Note" to add one!</p></div>`;
+    return;
+  }
+  list.innerHTML=notes.map(n=>{
+    const s=CA_SUBJECTS.find(s=>s.id===n.subjectId);
+    const d=new Date(n.date).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    return `<div class="note-card" onclick="openNoteModal('${n.id}')">
+      <div class="note-title">${n.title||'Untitled'}</div>
+      <div class="note-preview">${n.content||''}</div>
+      <div class="note-meta">
+        ${s?`<span class="note-tag" style="background:${s.color}22;color:${s.color}">${s.name.split(' ')[0]}</span>`:''}
+        ${n.tag?`<span class="note-tag">${n.tag}</span>`:''}
+        <span class="note-date">${d}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openNoteModal(id=null) {
+  editNoteId=id;
+  document.getElementById('noteModalTitle').textContent=id?'Edit Note':'New Note';
+  if(id) {
+    const n=state.notes.find(n=>n.id===id);
+    if(n) {
+      document.getElementById('noteSubject').value=n.subjectId||'';
+      updateNoteChapters();
+      document.getElementById('noteChapter').value=n.chapterId||'';
+      document.getElementById('noteTitle').value=n.title||'';
+      document.getElementById('noteContent').value=n.content||'';
+      document.getElementById('noteTag').value=n.tag||'';
+    }
+  } else {
+    document.getElementById('noteSubject').value='';
+    document.getElementById('noteTitle').value='';
+    document.getElementById('noteContent').value='';
+    document.getElementById('noteTag').value='';
+  }
+  document.getElementById('noteModal').classList.add('open');
+}
+
+function saveNote() {
+  const subjectId=document.getElementById('noteSubject').value;
+  const chapterId=document.getElementById('noteChapter').value;
+  const title=document.getElementById('noteTitle').value.trim();
+  const content=document.getElementById('noteContent').value.trim();
+  const tag=document.getElementById('noteTag').value.trim();
+  if(!title&&!content){showToast('Add a title or content','error');return;}
+  if(editNoteId) {
+    const n=state.notes.find(n=>n.id===editNoteId);
+    if(n) Object.assign(n,{subjectId,chapterId,title,content,tag,date:new Date().toISOString()});
+  } else {
+    state.notes.unshift({id:'n'+Date.now(),subjectId,chapterId,title,content,tag,date:new Date().toISOString()});
+  }
+  save();
+  closeModal('noteModal');
+  renderNotes();
+  showToast('Note saved ✓','success');
+}
+
+// ═══════════════════════════════════════════════
+//  GOALS
+// ═══════════════════════════════════════════════
+function setDailyGoal() {
+  const val=parseInt(document.getElementById('dailyGoalInput').value)||6;
+  state.dailyGoal=Math.max(1,Math.min(16,val));
+  save();
+  updateHeaderStats();
+  renderGoals();
+  showToast(`Daily goal set to ${state.dailyGoal}h ✓`,'success');
+}
+
+function renderGoals() {
+  document.getElementById('dailyGoalInput').value=state.dailyGoal;
+  const now=new Date();
+  const todayStr=now.toDateString();
+  const todaySec=state.logs.filter(l=>new Date(l.date).toDateString()===todayStr).reduce((a,l)=>a+l.seconds,0);
+  const goalSec=state.dailyGoal*3600;
+  const pct=Math.min(100,Math.round(todaySec/goalSec*100));
+  const th=Math.floor(todaySec/3600), tm=Math.floor((todaySec%3600)/60);
+
+  document.getElementById('goalBarWrap').innerHTML=`
+    <div class="goal-bar"><div class="goal-fill" style="width:${pct}%"></div></div>
+    <div class="goal-info"><span>${th}h ${tm}m studied</span><span>${pct}% of ${state.dailyGoal}h goal</span></div>`;
+
+  // Chapter goals
+  const cl=document.getElementById('chapterGoalsList');
+  cl.innerHTML=CA_SUBJECTS.map(s=>{
+    const done=s.chapters.filter(c=>state.chapterDone[c.id]).length;
+    const total=s.chapters.length;
+    const pct2=Math.round(done/total*100);
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;font-weight:600;color:${s.color}">${s.name.split(' ').slice(0,2).join(' ')}</span>
+        <span style="font-size:12px;font-family:var(--font-mono);color:var(--text2)">${done}/${total}</span>
+      </div>
+      <div class="goal-bar"><div class="goal-fill" style="width:${pct2}%;background:${s.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  renderBadges();
+}
+
+// ═══════════════════════════════════════════════
+//  BADGES
+// ═══════════════════════════════════════════════
+const BADGES = [
+  {id:'first',icon:'🎯',name:'First Log',check:()=>state.logs.length>=1},
+  {id:'streak3',icon:'🔥',name:'3-Day Streak',check:()=>calcStreak()>=3},
+  {id:'streak7',icon:'⚡',name:'7-Day Streak',check:()=>calcStreak()>=7},
+  {id:'hour10',icon:'⏰',name:'10 Hours',check:()=>state.logs.reduce((a,l)=>a+l.seconds,0)>=36000},
+  {id:'hour50',icon:'💎',name:'50 Hours',check:()=>state.logs.reduce((a,l)=>a+l.seconds,0)>=180000},
+  {id:'chapters10',icon:'📚',name:'10 Chapters',check:()=>Object.values(state.chapterDone).filter(Boolean).length>=10},
+  {id:'allsubjects',icon:'🏆',name:'All Subjects',check:()=>new Set(state.logs.map(l=>l.subjectId)).size>=6},
+  {id:'flash20',icon:'🃏',name:'20 Flashcards',check:()=>state.flashcards.length>=20},
+];
+
+function renderBadges() {
+  const grid=document.getElementById('badgesGrid');
+  grid.innerHTML=BADGES.map(b=>{
+    const earned=b.check();
+    return `<div class="badge ${earned?'earned':''}">
+      <div class="b-icon">${b.icon}</div>
+      <div class="b-name">${b.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function checkBadges() {
+  BADGES.forEach(b => {
+    if(b.check() && !state['badge_'+b.id]) {
+      state['badge_'+b.id]=true;
+      save();
+      showToast(`🏆 Badge unlocked: ${b.name}!`,'info');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SYSTEM STOPWATCH CONNECT
+// ═══════════════════════════════════════════════
+function connectSystemStopwatch() {
+  // Try to request notification permission and open clock app
+  requestNotifPermission().then(granted => {
+    if(granted) {
+      showToast('Notifications enabled! Timer alerts active 🔔','success');
+      // Try to open native clock app via intent-like URL scheme
+      const userAgent = navigator.userAgent.toLowerCase();
+      let opened = false;
+      if(/android/.test(userAgent)) {
+        // Android intent to open clock app
+        try {
+          window.open('intent://alarm/#Intent;scheme=alarm;package=com.google.android.deskclock;end', '_blank');
+          opened = true;
+        } catch(e) {}
+        if(!opened) {
+          try { window.open('market://details?id=com.google.android.deskclock', '_blank'); } catch(e) {}
+        }
+      } else if(/iphone|ipad/.test(userAgent)) {
+        // iOS — open Clock app
+        window.location.href = 'clock-stopwatch://';
+      }
+      showToast('Open your phone\'s Clock app ⌚ alongside this timer','info');
+    } else {
+      showToast('Enable notifications in Settings to get timer alerts','error');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  NOTIFICATIONS
+// ═══════════════════════════════════════════════
+async function requestNotifPermission() {
+  if(!('Notification' in window)) return false;
+  if(Notification.permission==='granted') return true;
+  const perm = await Notification.requestPermission();
+  return perm==='granted';
+}
+
+function triggerNotification(title, body) {
+  if(Notification.permission==='granted') {
+    try {
+      if('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.ready.then(reg => {
+          reg.showNotification(title, { body, icon:'/icon-192.png', badge:'/icon-192.png', vibrate:[200,100,200], tag:'ca-study' });
+        });
+      } else {
+        new Notification(title, {body, icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>'});
+      }
+    } catch(e) {}
+  }
+}
+
+let pomoNotifTimeout = null;
+function schedulePomodoroNotif() {
+  if(pomoNotifTimeout) clearTimeout(pomoNotifTimeout);
+  if(timerMode==='pomodoro') {
+    const sec = timerSeconds;
+    pomoNotifTimeout = setTimeout(()=>{ triggerNotification('Pomodoro!','Session phase complete!'); }, sec*1000);
+  }
+}
+
+function scheduleSlotNotifications() {
+  // Schedule daily slot reminders using setTimeout (best-effort)
+  const now = new Date();
+  Object.entries(state.timetable).forEach(([day, slots]) => {
+    slots.forEach(slot => {
+      const [h,m] = slot.time.split(':').map(Number);
+      const slotTime = new Date();
+      slotTime.setHours(h, m-5, 0, 0); // 5 min before
+      const diff = slotTime - now;
+      if(diff > 0 && diff < 86400000) {
+        setTimeout(()=>{
+          const s=CA_SUBJECTS.find(s=>s.id===slot.subjectId);
+          triggerNotification('Study Time!',`${s?.name||'Study'} starts in 5 minutes`);
+        }, diff);
+      }
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SHARE & EXPORT
+// ═══════════════════════════════════════════════
+function openShareModal() { document.getElementById('shareModal').classList.add('open'); }
+function openExportModal() { document.getElementById('exportModal').classList.add('open'); }
+
+function generateShareText() {
+  const totalH = (state.logs.reduce((a,l)=>a+l.seconds,0)/3600).toFixed(1);
+  const streak = calcStreak();
+  const done = Object.values(state.chapterDone).filter(Boolean).length;
+  const total = CA_SUBJECTS.reduce((a,s)=>a+s.chapters.length,0);
+  return `📊 CA Inter Study Progress\n\n⏱ Total: ${totalH}h\n🔥 Streak: ${streak} days\n📚 Chapters: ${done}/${total}\n📅 Sessions: ${state.logs.length}\n\n${CA_SUBJECTS.map(s=>{
+    const h=(state.logs.filter(l=>l.subjectId===s.id).reduce((a,l)=>a+l.seconds,0)/3600).toFixed(1);
+    const d=s.chapters.filter(c=>state.chapterDone[c.id]).length;
+    return `${s.name}: ${h}h, ${d}/${s.chapters.length} chapters`;
+  }).join('\n')}\n\n#CAInter #CAStudy #ICAI`;
+}
+
+function copyShareText() {
+  navigator.clipboard.writeText(generateShareText()).then(()=>showToast('Copied to clipboard ✓','success')).catch(()=>showToast('Copy failed','error'));
+  closeModal('shareModal');
+}
+
+function exportJSON() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='ca-study-backup.json'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Data exported ✓','success');
+  closeModal('shareModal'); closeModal('exportModal');
+}
+
+function shareNative() {
+  const text = generateShareText();
+  if(navigator.share) {
+    navigator.share({title:'CA Inter Study Progress', text}).catch(()=>{});
+  } else {
+    copyShareText();
+  }
+  closeModal('shareModal');
+}
+
+function triggerImport() {
+  const f = document.getElementById('importFile') || document.getElementById('importFile2');
+  f.click();
+}
+
+function importData(e) {
+  const file=e.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=(ev)=>{
+    try {
+      const data=JSON.parse(ev.target.result);
+      Object.assign(state, data);
+      save();
+      updateHeaderStats();
+      showToast('Data imported ✓','success');
+    } catch(err) { showToast('Invalid file','error'); }
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════
+//  MODAL HELPERS
+// ═══════════════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('open'); });
+});
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+let toastTimeout;
+function showToast(msg, type='info') {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className=`toast ${type} show`;
+  clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ═══════════════════════════════════════════════
+//  ONLINE/OFFLINE
+// ═══════════════════════════════════════════════
+window.addEventListener('offline',()=>{
+  document.getElementById('offlineBar').classList.add('show');
+  document.getElementById('onlineBar').classList.remove('show');
+});
+window.addEventListener('online',()=>{
+  document.getElementById('offlineBar').classList.remove('show');
+  document.getElementById('onlineBar').classList.add('show');
+  setTimeout(()=>document.getElementById('onlineBar').classList.remove('show'),3000);
+});
+if(!navigator.onLine) document.getElementById('offlineBar').classList.add('show');
+
+// ═══════════════════════════════════════════════
+//  PWA INSTALL
+// ═══════════════════════════════════════════════
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click',()=>{
+  if(deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r=>{
+      if(r.outcome==='accepted') showToast('App installed! 🎉','success');
+      deferredPrompt=null;
+      document.getElementById('installBanner').classList.remove('show');
+    });
+  }
+});
+window.addEventListener('appinstalled',()=>{ document.getElementById('installBanner').classList.remove('show'); showToast('App installed! 🎉','success'); });
+
+// ═══════════════════════════════════════════════
+//  SERVICE WORKER
+// ═══════════════════════════════════════════════
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(()=>{
+    console.log('[CA Study] Service Worker registered');
+  }).catch(e=>console.log('[CA Study] SW registration failed',e));
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function init() {
+  load();
+  populateAllSelects();
+  updateHeaderStats();
+  document.getElementById('manDate').value = new Date().toISOString().split('T')[0];
+  // Request notification permission early
+  setTimeout(()=>requestNotifPermission(), 2000);
+  // Schedule slot notifications
+  scheduleSlotNotifications();
+  checkBadges();
+}
+
+init();
+</script>
+</body>
+</html>
